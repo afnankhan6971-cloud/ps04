@@ -3,7 +3,7 @@ import { consentService } from '../services/consentService';
 import { AuthenticatedRequest } from '../types';
 
 export class ConsentController {
-  public createRequest(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  public async createRequest(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       const { application_id, recipient_id, purpose, requested_fields, requested_document_categories } = req.body;
       const owner_id = req.user!.id;
@@ -15,7 +15,7 @@ export class ConsentController {
         return;
       }
 
-      const request = consentService.createRequest(
+      const request = await consentService.createRequest(
         owner_id,
         application_id,
         recipient_id,

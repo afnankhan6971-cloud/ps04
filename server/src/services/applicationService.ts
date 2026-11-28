@@ -4,12 +4,12 @@ import { documentRepository } from '../repositories/documentRepository';
 import { DemoApplication, ApplicationReadiness } from '@unified-vault/shared';
 
 export class ApplicationService {
-  public listApplications(): DemoApplication[] {
-    return applicationRepository.findAll();
+  public async listApplications(): Promise<DemoApplication[]> {
+    return await applicationRepository.findAll();
   }
 
-  public getApplication(id: string): DemoApplication {
-    const app = applicationRepository.findById(id);
+  public async getApplication(id: string): Promise<DemoApplication> {
+    const app = await applicationRepository.findById(id);
     if (!app) {
       const error: any = new Error('Application not found');
       error.status = 404;
@@ -19,9 +19,9 @@ export class ApplicationService {
     return app;
   }
 
-  public calculateReadiness(applicationId: string, userId: string): ApplicationReadiness {
-    const app = this.getApplication(applicationId);
-    const profile = profileRepository.findByUserId(userId);
+  public async calculateReadiness(applicationId: string, userId: string): Promise<ApplicationReadiness> {
+    const app = await this.getApplication(applicationId);
+    const profile = await profileRepository.findByUserId(userId);
     const documents = documentRepository.findByOwnerId(userId);
 
     const requirements = app.requirements || [];

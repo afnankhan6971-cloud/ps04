@@ -2,11 +2,11 @@ import { profileRepository } from '../repositories/profileRepository';
 import { UserProfile } from '@unified-vault/shared';
 
 export class ProfileService {
-  public getProfile(userId: string): UserProfile {
-    const profile = profileRepository.findByUserId(userId);
+  public async getProfile(userId: string): Promise<UserProfile> {
+    const profile = await profileRepository.findByUserId(userId);
     if (!profile) {
       // Auto-create default placeholder
-      return profileRepository.upsert({
+      return await profileRepository.upsert({
         id: userId,
         full_name: '',
         email: '',
@@ -16,7 +16,7 @@ export class ProfileService {
     return profile;
   }
 
-  public updateProfile(userId: string, data: Partial<UserProfile>): UserProfile {
+  public async updateProfile(userId: string, data: Partial<UserProfile>): Promise<UserProfile> {
     // Strictly enforce that the profile belongs to the authenticated user ID
     const sanitized: UserProfile = {
       id: userId,
@@ -41,7 +41,7 @@ export class ProfileService {
       throw error;
     }
 
-    return profileRepository.upsert(sanitized);
+    return await profileRepository.upsert(sanitized);
   }
 }
 

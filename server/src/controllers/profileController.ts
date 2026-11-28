@@ -3,9 +3,9 @@ import { profileService } from '../services/profileService';
 import { AuthenticatedRequest } from '../types';
 
 export class ProfileController {
-  public getProfile(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  public async getProfile(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
-      const profile = profileService.getProfile(req.user!.id);
+      const profile = await profileService.getProfile(req.user!.id);
       res.status(200).json({
         data: { profile },
       });
@@ -14,9 +14,9 @@ export class ProfileController {
     }
   }
 
-  public updateProfile(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  public async updateProfile(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
-      const profile = profileService.updateProfile(req.user!.id, req.body);
+      const profile = await profileService.updateProfile(req.user!.id, req.body);
       res.status(200).json({
         data: { profile },
       });

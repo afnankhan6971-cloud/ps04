@@ -16,7 +16,8 @@
     "dev:third-party": "npm run dev --workspace=third-party",
     "build": "npm run build --workspace=shared && npm run build --workspace=server && npm run build --workspace=client && npm run build --workspace=third-party",
     "start": "node server/dist/server.js",
-    "test": "npm run test --workspace=server"
+    "test": "npm run test --workspace=server",
+    "package": "bash scripts/package_clean_zip.sh"
   },
   "keywords": [
     "identity",

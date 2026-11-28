@@ -1,98 +1,141 @@
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { v4 as uuidv4 } from 'uuid';
-import { userRepository } from '../repositories/userRepository';
-import { profileRepository } from '../repositories/profileRepository';
-import { config } from '../config';
+import { supabaseAdapter } from '../adapters/supabaseAdapter';
 import { AuthenticatedUser } from '../types';
 
 export class AuthService {
-  public async register(email: string, password: string, fullName: string): Promise<{ token: string; user: AuthenticatedUser }> {
-    const existing = userRepository.findByEmail(email);
-    if (existing) {
-      const error: any = new Error('An account with this email address already exists');
-      error.status = 400;
-      error.code = 'EMAIL_ALREADY_EXISTS';
+  /**
+   * Registers a new user identity in Supabase auth.users.
+   * Uses admin.createUser to create confirmed identity and then signs in to acquire genuine Supabase session.
+   */
+  public async register(
+    email: string,
+    password: string,
+    fullName: string
+  ): Promise<{ token: string; user: AuthenticatedUser }> {
+    const adminClient = supabaseAdapter.getAdminClient();
+    const anonClient = supabaseAdapter.getAnonClient();
+
+    // 1. Create genuine identity in Supabase auth.users
+    const { data: created, error: createError } = await adminClient.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        full_name: fullName,
+      },
+    });
+
+    if (createError) {
+      const isDuplicate =
+        createError.message.toLowerCase().includes('already') ||
+        createError.message.toLowerCase().includes('exists') ||
+        createError.status === 422;
+
+      const error: any = new Error(
+        isDuplicate
+          ? 'An account with this email address already exists'
+          : createError.message
+      );
+      error.status = isDuplicate ? 400 : createError.status || 400;
+      error.code = isDuplicate ? 'EMAIL_ALREADY_EXISTS' : 'REGISTRATION_ERROR';
       throw error;
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const password_hash = await bcrypt.hash(password, salt);
-    const userId = uuidv4();
-
-    const userAccount = userRepository.create({
-      id: userId,
-      email,
-      password_hash,
-      created_at: new Date().toISOString(),
-    });
-
-    // Initialize corresponding profile
-    profileRepository.upsert({
-      id: userId,
-      full_name: fullName,
-      email,
-      phone: '',
-      date_of_birth: '',
-      address_line: '',
-      city: '',
-      state: '',
-      postal_code: '',
-      institution: '',
-      degree: '',
-      branch: '',
-      semester: '',
-    });
-
-    const user: AuthenticatedUser = {
-      id: userAccount.id,
-      email: userAccount.email,
-    };
-
-    const token = jwt.sign(user, config.jwtSecret, { expiresIn: '7d' });
-
-    return { token, user };
-  }
-
-  public async login(email: string, password: string): Promise<{ token: string; user: AuthenticatedUser }> {
-    const userAccount = userRepository.findByEmail(email);
-    if (!userAccount) {
-      const error: any = new Error('Invalid email or password');
-      error.status = 401;
-      error.code = 'INVALID_CREDENTIALS';
+    if (!created.user) {
+      const error: any = new Error('Failed to create user identity in Supabase Auth');
+      error.status = 500;
+      error.code = 'USER_CREATION_FAILED';
       throw error;
     }
 
-    const match = await bcrypt.compare(password, userAccount.password_hash);
-    if (!match) {
-      const error: any = new Error('Invalid email or password');
-      error.status = 401;
-      error.code = 'INVALID_CREDENTIALS';
+    // 2. Sign in with password to obtain genuine Supabase access token & session
+    const { data: sessionData, error: sessionError } = await anonClient.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (sessionError || !sessionData.session) {
+      const error: any = new Error(sessionError?.message || 'Failed to authenticate newly registered user');
+      error.status = 500;
+      error.code = 'SESSION_CREATION_FAILED';
       throw error;
     }
 
     const user: AuthenticatedUser = {
-      id: userAccount.id,
-      email: userAccount.email,
+      id: created.user.id,
+      email: created.user.email || email,
+      role: created.user.role,
     };
 
-    const token = jwt.sign(user, config.jwtSecret, { expiresIn: '7d' });
-
-    return { token, user };
-  }
-
-  public async me(userId: string): Promise<AuthenticatedUser> {
-    const userAccount = userRepository.findById(userId);
-    if (!userAccount) {
-      const error: any = new Error('User not found');
-      error.status = 404;
-      error.code = 'USER_NOT_FOUND';
-      throw error;
-    }
     return {
-      id: userAccount.id,
-      email: userAccount.email,
+      token: sessionData.session.access_token,
+      user,
     };
+  }
+
+  /**
+   * Authenticates user credentials directly through Supabase Auth (GoTrue).
+   */
+  public async login(
+    email: string,
+    password: string
+  ): Promise<{ token: string; user: AuthenticatedUser }> {
+    const anonClient = supabaseAdapter.getAnonClient();
+
+    const { data, error: loginError } = await anonClient.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (loginError || !data.user || !data.session) {
+      const error: any = new Error('Invalid email or password');
+      error.status = 401;
+      error.code = 'INVALID_CREDENTIALS';
+      throw error;
+    }
+
+    const user: AuthenticatedUser = {
+      id: data.user.id,
+      email: data.user.email || email,
+      role: data.user.role,
+    };
+
+    return {
+      token: data.session.access_token,
+      user,
+    };
+  }
+
+  /**
+   * Retrieves user identity by UUID from Supabase Auth.
+   */
+  public async me(userId: string): Promise<AuthenticatedUser> {
+    const adminClient = supabaseAdapter.getAdminClient();
+    const { data, error } = await adminClient.auth.admin.getUserById(userId);
+
+    if (error || !data.user) {
+      const err: any = new Error('User not found');
+      err.status = 404;
+      err.code = 'USER_NOT_FOUND';
+      throw err;
+    }
+
+    return {
+      id: data.user.id,
+      email: data.user.email || '',
+      role: data.user.role,
+    };
+  }
+
+  /**
+   * Revokes the active session on Supabase Auth.
+   */
+  public async logout(token: string): Promise<void> {
+    const client = supabaseAdapter.getClient();
+    try {
+      await client.auth.admin.signOut(token);
+    } catch {
+      // Admin signOut failure fallback: let client drop local storage
+    }
   }
 }
 

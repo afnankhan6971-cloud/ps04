@@ -83,7 +83,7 @@ export class RetrievalService {
     }
 
     // Fetch full owner profile
-    const fullProfile = profileRepository.findByUserId(consent.owner_id);
+    const fullProfile = await profileRepository.findByUserId(consent.owner_id);
     if (!fullProfile) {
       const error: any = new Error('Owner profile not found');
       error.status = 404;

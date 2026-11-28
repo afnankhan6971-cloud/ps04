@@ -36,7 +36,7 @@ test('FS-PS04 Full End-to-End System Integration Test', async (t) => {
   });
 
   await t.test('2. Profile: Persist and retrieve complete identity profile', async () => {
-    const updated = profileService.updateProfile(userAId, {
+    const updated = await profileService.updateProfile(userAId, {
       full_name: 'Aarav Sharma',
       email: userAEmail,
       phone: '+91 98765 43210',
@@ -50,11 +50,11 @@ test('FS-PS04 Full End-to-End System Integration Test', async (t) => {
     });
 
     assert.strictEqual(updated.institution, 'State Institute of Technology');
-    const fetched = profileService.getProfile(userAId);
+    const fetched = await profileService.getProfile(userAId);
     assert.strictEqual(fetched.phone, '+91 98765 43210');
 
     // Tenant boundary: User B cannot access or modify User A's profile via userAId scoping
-    const profileB = profileService.getProfile(userBId);
+    const profileB = await profileService.getProfile(userBId);
     assert.notStrictEqual(profileB.full_name, 'Aarav Sharma');
   });
 
@@ -95,24 +95,24 @@ test('FS-PS04 Full End-to-End System Integration Test', async (t) => {
   });
 
   await t.test('4. Applications & Autofill: Check catalogue requirements and readiness scoring', async () => {
-    const apps = applicationService.listApplications();
+    const apps = await applicationService.listApplications();
     assert.ok(apps.length >= 2, 'Must have at least 2 seeded applications');
 
     const scholarshipApp = apps.find((a) => a.slug === 'state-merit-scholarship');
     assert.ok(scholarshipApp, 'Scholarship app exists');
 
-    const readiness = applicationService.calculateReadiness(scholarshipApp!.id, userAId);
+    const readiness = await applicationService.calculateReadiness(scholarshipApp!.id, userAId);
     assert.ok(readiness.score > 0, 'Readiness score calculated');
     assert.ok(readiness.provided_profile_fields.includes('institution'));
     assert.ok(readiness.provided_document_categories.includes('transcript'));
   });
 
   await t.test('5. Consent Flow: Third-party request and user granular scope grant', async () => {
-    const apps = applicationService.listApplications();
+    const apps = await applicationService.listApplications();
     const scholarshipApp = apps.find((a) => a.slug === 'state-merit-scholarship')!;
 
     // Third party requests full scope
-    const req = consentService.createRequest(
+    const req = await consentService.createRequest(
       userAId,
       scholarshipApp.id,
       'dept-higher-education',

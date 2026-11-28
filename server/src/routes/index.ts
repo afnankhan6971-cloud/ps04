@@ -25,6 +25,7 @@ apiRouter.get('/health', (_req, res) => {
 apiRouter.post('/auth/register', (req, res, next) => authController.register(req, res, next));
 apiRouter.post('/auth/login', (req, res, next) => authController.login(req, res, next));
 apiRouter.get('/auth/me', authenticate, (req, res, next) => authController.me(req, res, next));
+apiRouter.post('/auth/logout', authenticate, (req, res, next) => authController.logout(req, res, next));
 
 // Profile routes
 apiRouter.get('/profile', authenticate, (req, res, next) => profileController.getProfile(req, res, next));

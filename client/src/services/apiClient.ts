@@ -83,6 +83,16 @@ class ApiClient {
     return this.request<{ user: any }>('/auth/me');
   }
 
+  public async logout() {
+    try {
+      await this.request('/auth/logout', { method: 'POST' });
+    } catch (e) {
+      console.warn('Backend logout failed or offline:', e);
+    } finally {
+      this.clearToken();
+    }
+  }
+
   // Profile
   public async getProfile() {
     return this.request<{ profile: UserProfile }>('/profile');

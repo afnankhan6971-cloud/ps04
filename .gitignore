@@ -36,6 +36,11 @@ lerna-debug.log*
 *.sln
 *.sw?
 
+# Packaging and archives
+*.zip
+*.tar.gz
+*.tgz
+
 # Storage uploads (local vault storage)
 vault_storage/
 server/vault_storage/

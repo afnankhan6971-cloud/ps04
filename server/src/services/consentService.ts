@@ -6,15 +6,15 @@ import { auditRepository } from '../repositories/auditRepository';
 import { ConsentRequest, ConsentRecord } from '@unified-vault/shared';
 
 export class ConsentService {
-  public createRequest(
+  public async createRequest(
     ownerId: string,
     applicationId: string,
     recipientId: string,
     purpose: string,
     requestedFields: string[],
     requestedDocumentCategories: string[]
-  ): ConsentRequest {
-    const app = applicationRepository.findById(applicationId);
+  ): Promise<ConsentRequest> {
+    const app = await applicationRepository.findById(applicationId);
     if (!app) {
       const error: any = new Error('Invalid application ID');
       error.status = 400;

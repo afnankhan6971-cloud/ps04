@@ -3,9 +3,9 @@ import { applicationService } from '../services/applicationService';
 import { AuthenticatedRequest } from '../types';
 
 export class ApplicationController {
-  public list(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  public async list(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
-      const applications = applicationService.listApplications();
+      const applications = await applicationService.listApplications();
       res.status(200).json({
         data: { applications },
       });
@@ -14,10 +14,10 @@ export class ApplicationController {
     }
   }
 
-  public getOne(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  public async getOne(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
-      const application = applicationService.getApplication(id);
+      const application = await applicationService.getApplication(id);
       res.status(200).json({
         data: { application },
       });
@@ -26,10 +26,10 @@ export class ApplicationController {
     }
   }
 
-  public getReadiness(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
+  public async getReadiness(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
     try {
       const { id } = req.params;
-      const readiness = applicationService.calculateReadiness(id, req.user!.id);
+      const readiness = await applicationService.calculateReadiness(id, req.user!.id);
       res.status(200).json({
         data: { readiness },
       });

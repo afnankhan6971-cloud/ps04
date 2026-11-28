@@ -52,8 +52,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(res.user);
   };
 
-  const logout = () => {
-    api.clearToken();
+  const logout = async () => {
+    await api.logout();
     setUser(null);
   };
 

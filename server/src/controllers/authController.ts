@@ -57,6 +57,21 @@ export class AuthController {
       next(err);
     }
   }
+
+  public async logout(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const authHeader = req.headers.authorization;
+      const token = authHeader?.split(' ')[1];
+      if (token) {
+        await authService.logout(token);
+      }
+      res.status(200).json({
+        data: { message: 'Successfully logged out' },
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
 }
 
 export const authController = new AuthController();
